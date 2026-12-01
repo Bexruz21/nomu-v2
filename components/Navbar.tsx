@@ -63,7 +63,7 @@ export default function Navbar({ t, lang, setLang }: { t: Dict; lang: Lang; setL
       >
         <nav
           aria-label="Main"
-          className={`flex w-full max-w-6xl items-center justify-between gap-4 rounded-full border px-3 py-2 backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-500 md:px-4 ${
+          className={`flex w-full max-w-6xl items-center justify-between gap-4 rounded-full border px-3 py-2 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-500 md:px-4 ${
             scrolled
               ? "border-mint/15 bg-black/70 shadow-[0_0_40px_-12px_rgba(0,245,160,0.35)]"
               : "border-white/10 bg-black/30"

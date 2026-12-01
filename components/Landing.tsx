@@ -51,10 +51,6 @@ const H2 = "font-display text-[clamp(2rem,4.6vw,4rem)] font-semibold leading-[1.
 /* ───────────────────────── Hero ───────────────────────── */
 
 function Hero({ t, ready }: { t: Dict; ready: boolean }) {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], ["0%", "35%"]);
-  const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
   const show = (d: number) => ({
     initial: { opacity: 0, y: 24 },
     animate: ready ? { opacity: 1, y: 0 } : undefined,
@@ -63,30 +59,30 @@ function Hero({ t, ready }: { t: Dict; ready: boolean }) {
   const h = "block font-display text-[clamp(2rem,5.6vw,5.4rem)] font-bold leading-[1] tracking-[-0.04em] sm:whitespace-nowrap";
 
   return (
-    <section id="top" ref={ref} className="relative flex min-h-[100svh] items-end overflow-hidden pb-14 pt-32 md:items-center md:pb-0">
+    <section id="top" className="relative flex min-h-[100svh] items-end overflow-hidden pb-20 pt-28 md:items-center md:pb-24">
       <div aria-hidden="true" className="grid-bg pointer-events-none absolute inset-0 opacity-60" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent md:bg-gradient-to-r md:from-black/85 md:via-black/10 md:to-transparent" />
 
-      <motion.div style={{ y, opacity }} className="relative mx-auto w-full max-w-7xl px-4 md:px-8">
-        <motion.p {...show(0)} className="mb-8 inline-flex items-center gap-2 rounded-full border border-mint/25 bg-mint/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-mint backdrop-blur">
-          <span aria-hidden="true" className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-75" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-mint" />
-          </span>
-          {t.hero.badge}
-        </motion.p>
-
+      <div className="relative mx-auto w-full max-w-7xl px-4 md:px-8">
         <h1>
           <SplitWords key={t.hero.line1} text={t.hero.line1} className={h} animateOnMount play={ready} delay={0.05} />
           <SplitWords key={t.hero.line2} text={t.hero.line2} className={h} animateOnMount play={ready} delay={0.18} />
           <SplitWords key={t.hero.line3} text={t.hero.line3} className={`${h} neon-text`} animateOnMount play={ready} delay={0.31} />
         </h1>
 
-        <motion.p {...show(0.55)} className="mt-8 max-w-xl text-lg leading-relaxed text-fg/75 md:text-xl">
+        <motion.p {...show(0.55)} className="mt-6 max-w-xl text-lg leading-relaxed text-fg/75 md:text-xl">
           {t.hero.sub}
         </motion.p>
 
-        <motion.div {...show(0.7)} className="mt-10 flex flex-col gap-3 sm:flex-row">
+        <motion.ul {...show(0.65)} aria-label={t.niches.eyebrow} className="mt-6 flex flex-wrap gap-2">
+          {t.hero.chips.map((c) => (
+            <li key={c} className="inline-flex items-center gap-2 rounded-full border border-mint/30 bg-mint/10 px-4 py-2 text-sm font-medium text-fg">
+              <Check aria-hidden="true" size={14} className="text-mint" /> {c}
+            </li>
+          ))}
+        </motion.ul>
+
+        <motion.div {...show(0.75)} className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Magnetic>
             <a href="#contact" className="group relative inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full bg-mint px-8 font-semibold text-on-mint shadow-[0_0_40px_-6px_rgba(0,245,160,0.7)] transition-shadow duration-300 hover:shadow-[0_0_60px_-2px_rgba(0,245,160,0.9)] sm:w-auto">
               <span aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/50 blur-md transition-transform duration-700 group-hover:translate-x-[420%]" />
@@ -95,38 +91,12 @@ function Hero({ t, ready }: { t: Dict; ready: boolean }) {
             </a>
           </Magnetic>
           <Magnetic>
-            <a href="#services" className="inline-flex min-h-14 w-full cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/5 px-8 font-medium backdrop-blur transition-colors duration-300 hover:border-mint/60 hover:text-mint sm:w-auto">
+            <a href="#services" className="inline-flex min-h-14 w-full cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/70 px-8 font-medium transition-colors duration-300 hover:border-mint/60 hover:text-mint sm:w-auto">
               {t.hero.secondary}
             </a>
           </Magnetic>
         </motion.div>
-
-        <motion.ul {...show(0.85)} className="mt-12 flex flex-wrap gap-2">
-          {t.hero.chips.map((c) => (
-            <li key={c} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-4 py-2 text-sm text-fg/80 backdrop-blur">
-              <Check aria-hidden="true" size={14} className="text-mint" /> {c}
-            </li>
-          ))}
-        </motion.ul>
-      </motion.div>
-
-      <motion.a
-        href="#niches"
-        aria-label={t.hero.scroll}
-        initial={{ opacity: 0 }}
-        animate={ready ? { opacity: 1 } : undefined}
-        transition={{ delay: 1.2 }}
-        className="absolute bottom-8 right-6 hidden min-h-11 items-center gap-3 text-xs uppercase tracking-[0.25em] text-muted md:flex"
-      >
-        {t.hero.scroll}
-        <span className="relative h-12 w-px overflow-hidden bg-white/15">
-          <motion.span
-            className="absolute inset-x-0 top-0 h-1/2 bg-mint"
-            animate={{ y: ["-100%", "200%"] }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-          />
-        </span>
-      </motion.a>
+      </div>
     </section>
   );
 }
@@ -142,7 +112,7 @@ function Marquee({ words }: { words: readonly string[] }) {
     </span>
   );
   return (
-    <div aria-hidden="true" className="relative z-10 -rotate-2 overflow-hidden border-y border-mint/20 bg-black/80 py-6 backdrop-blur">
+    <div aria-hidden="true" className="relative z-10 -rotate-2 overflow-hidden border-y border-mint/20 bg-black py-6">
       <motion.div className="flex w-max" animate={{ x: ["0%", "-50%"] }} transition={{ duration: 30, repeat: Infinity, ease: "linear" }}>
         {row.map((w, i) => item(w, i, i % 2 === 1))}
       </motion.div>
@@ -169,7 +139,7 @@ function Niches({ t }: { t: Dict }) {
           return (
             <Reveal key={n.title} delay={i * 0.12}>
               <TiltCard className="h-full rounded-[2rem]">
-                <article className="relative flex h-full min-h-[26rem] flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-surface/70 p-8 backdrop-blur-xl transition-colors duration-500 group-hover:border-mint/40 md:p-12">
+                <article className="relative flex h-full min-h-[26rem] flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-surface/95 p-8 transition-colors duration-500 group-hover:border-mint/40 md:p-12">
                   <span aria-hidden="true" className="absolute -right-6 -top-10 font-display text-[10rem] font-bold leading-none text-transparent [-webkit-text-stroke:1px_rgba(0,245,160,0.18)]">
                     0{i + 1}
                   </span>
@@ -257,7 +227,7 @@ function Process({ t }: { t: Dict }) {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 75%", "end 55%"] });
   const fill = useTransform(scrollYProgress, [0, 1], [0, 1]);
   return (
-    <section id="process" className="border-y border-white/5 bg-black/60 py-28 backdrop-blur-sm md:py-40">
+    <section id="process" className="border-y border-white/5 bg-black/90 py-28 md:py-40">
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         <div className="mb-16">
           <Reveal><Eyebrow>{t.process.eyebrow}</Eyebrow></Reveal>
@@ -349,7 +319,7 @@ function Contact({ t }: { t: Dict }) {
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex min-h-20 cursor-pointer items-center gap-4 rounded-3xl border border-white/10 bg-surface/60 p-4 backdrop-blur-xl transition-colors duration-300 hover:border-mint/50"
+                  className="group flex min-h-20 cursor-pointer items-center gap-4 rounded-3xl border border-white/10 bg-surface/95 p-4 transition-colors duration-300 hover:border-mint/50"
                 >
                   <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint/10 text-mint transition-colors duration-300 group-hover:bg-mint group-hover:text-on-mint">
                     <Icon aria-hidden="true" size={22} />
@@ -374,7 +344,7 @@ function Contact({ t }: { t: Dict }) {
 
 function Footer({ t }: { t: Dict }) {
   return (
-    <footer className="relative z-10 border-t border-white/5 bg-black/85 backdrop-blur">
+    <footer className="relative z-10 border-t border-white/5 bg-black/95">
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-mint/50 to-transparent" />
       <div className="mx-auto max-w-7xl px-4 pt-14 md:px-8">
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Float, MeshReflectorMaterial, Sparkles } from "@react-three/drei";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { Float, PerformanceMonitor, Sparkles } from "@react-three/drei";
+import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { LOGO_CENTER, LOGO_STROKE, LOGO_STROKES } from "./logoPaths";
 
 type Props = { reduced: boolean; lite: boolean };
@@ -17,12 +17,13 @@ const S = 1 / 100; // px → world units
  * [progress, x (× viewport width), y, scale, glow]
  */
 const KEYS: [number, number, number, number, number][] = [
+  // Glow stays high everywhere: the sign is a lamp that never dims.
   [0.0, 0.26, 0.15, 0.9, 3.4], // hero — big, bright, right of headline
-  [0.16, -0.3, 0.2, 0.62, 1.6],
-  [0.38, 0.32, 0.0, 0.55, 1.4],
-  [0.6, -0.3, 0.1, 0.6, 1.5],
-  [0.8, 0.3, 0.0, 0.55, 1.4],
-  [1.0, 0.0, 0.35, 0.85, 3.0], // contact — centered finale
+  [0.16, -0.3, 0.2, 0.62, 3.2],
+  [0.38, 0.32, 0.0, 0.55, 3.2],
+  [0.6, -0.3, 0.1, 0.6, 3.2],
+  [0.8, 0.3, 0.0, 0.55, 3.2],
+  [1.0, 0.0, 0.35, 0.85, 3.4], // contact — centered finale
 ];
 
 function sample(p: number) {
@@ -44,10 +45,11 @@ function useTubes() {
         const v = pts.map(([x, y]) => new THREE.Vector3((x - LOGO_CENTER.x) * S, -(y - LOGO_CENTER.y) * S, 0));
         if (closed) v.pop(); // last point duplicates the first
         const curve = new THREE.CatmullRomCurve3(v, !!closed, "centripetal");
-        const seg = closed ? 360 : 220;
+        // Modest tessellation: tubes are thin, more segments are invisible but cost vertices.
+        const seg = closed ? 200 : 130;
         return {
-          shell: new THREE.TubeGeometry(curve, seg, (LOGO_STROKE / 2) * S, 20, !!closed),
-          filament: new THREE.TubeGeometry(curve, seg, (LOGO_STROKE / 2) * S * 0.38, 10, !!closed),
+          shell: new THREE.TubeGeometry(curve, seg, (LOGO_STROKE / 2) * S, 12, !!closed),
+          filament: new THREE.TubeGeometry(curve, seg, (LOGO_STROKE / 2) * S * 0.38, 6, !!closed),
         };
       }),
     [],
@@ -57,7 +59,6 @@ function useTubes() {
 function NeonLogo({ reduced, lite }: Props) {
   const rig = useRef<THREE.Group>(null!);
   const tilt = useRef<THREE.Group>(null!);
-  const floor = useRef<THREE.Mesh>(null!);
   const tubes = useTubes();
   const progress = useRef(0);
   const draw = useRef(reduced ? 1 : 0);
@@ -98,7 +99,6 @@ function NeonLogo({ reduced, lite }: Props) {
     rig.current.position.set(wide ? xf * viewport.width : 0, wide ? y : y + viewport.height * 0.27, 0);
     rig.current.scale.setScalar(wide ? s : s * 0.5);
     rig.current.rotation.y = p * Math.PI * 2;
-    floor.current.position.y = -2.1 - p * 14;
 
     // Draw-on + flicker intro
     let flicker = 1;
@@ -137,54 +137,60 @@ function NeonLogo({ reduced, lite }: Props) {
             ))}
           </Float>
         </group>
-        <Sparkles count={lite ? 40 : 90} scale={[8, 5, 4]} size={2.2} speed={reduced ? 0 : 0.3} color="#00f5a0" opacity={0.7} />
+        <Sparkles count={lite ? 30 : 60} scale={[8, 5, 4]} size={2.2} speed={reduced ? 0 : 0.3} color="#00f5a0" opacity={0.7} />
       </group>
-
-      {/* Glossy black floor that reflects the neon in the hero */}
-      <mesh ref={floor} rotation-x={-Math.PI / 2} position={[0, -2.1, 0]}>
-        <planeGeometry args={[40, 20]} />
-        {lite ? (
-          <meshStandardMaterial color="#020403" roughness={0.6} metalness={0.4} />
-        ) : (
-          <MeshReflectorMaterial
-            resolution={512}
-            mirror={0.6}
-            blur={[300, 80]}
-            mixBlur={1}
-            mixStrength={4}
-            depthScale={1}
-            minDepthThreshold={0.6}
-            color="#030605"
-            metalness={0.6}
-            roughness={0.85}
-          />
-        )}
-      </mesh>
     </>
   );
 }
 
+/** Integrated / mobile GPUs (e.g. Intel UHD) start at native-1 resolution. */
+function detectWeakGpu() {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    if (!gl) return true;
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return /Intel|UHD|Iris|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Microsoft Basic/i.test(renderer);
+  } catch {
+    return false;
+  }
+}
+
 export default function HeroScene({ reduced, lite }: Props) {
+  // Adaptive quality: weak devices get lower resolution and a cheaper glow,
+  // but the neon glow itself is never switched off — the sign always shines.
+  const [weak] = useState(detectWeakGpu);
+  const [dpr, setDpr] = useState(lite || weak ? 1 : 1.25);
+  const [bloomScale, setBloomScale] = useState(lite || weak ? 0.35 : 0.5);
+
   return (
     <Canvas
-      dpr={lite ? [1, 1.25] : [1, 1.75]}
+      dpr={dpr}
       camera={{ position: [0, 0.5, 7], fov: 40 }}
-      gl={{ antialias: !lite, alpha: true, powerPreference: "high-performance" }}
+      gl={{ antialias: false, alpha: true, powerPreference: "high-performance", stencil: false }}
       frameloop="always"
       // Canvas sits under the content with pointer-events:none; track the pointer on the page.
       eventSource={document.body}
       eventPrefix="client"
     >
+      <PerformanceMonitor
+        bounds={() => [45, 58]}
+        flipflops={3}
+        onDecline={() => setDpr((d) => (d > 1 ? 1 : d))}
+        onFallback={() => {
+          setDpr(1);
+          setBloomScale(0.25);
+        }}
+      />
       <fog attach="fog" args={["#000000", 8, 22]} />
       <ambientLight intensity={0.15} />
       <pointLight position={[0, 0, 2]} intensity={6} color="#00f5a0" distance={8} />
       <NeonLogo reduced={reduced} lite={lite} />
-      {!lite && (
-        <EffectComposer multisampling={0}>
-          <Bloom mipmapBlur intensity={1.4} luminanceThreshold={0.4} luminanceSmoothing={0.25} radius={0.8} />
-          <Vignette eskil={false} offset={0.25} darkness={0.8} />
-        </EffectComposer>
-      )}
+      <EffectComposer multisampling={0} enableNormalPass={false}>
+        {/* Reduced-resolution bloom: the glow is soft anyway, so it looks the same at a fraction of the cost */}
+        <Bloom mipmapBlur resolutionScale={bloomScale} intensity={1.5} luminanceThreshold={0.4} luminanceSmoothing={0.25} radius={0.75} />
+      </EffectComposer>
     </Canvas>
   );
 }

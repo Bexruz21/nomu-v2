@@ -44,7 +44,7 @@ export default function ContactForm({ f }: { f: F }) {
   }
 
   return (
-    <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-surface/60 p-6 backdrop-blur-2xl md:p-10">
+    <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-surface/95 p-6 md:p-10">
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-mint/15 blur-3xl" />
       <AnimatePresence mode="wait">
         {status === "sent" ? (
